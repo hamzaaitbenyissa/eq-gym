@@ -199,7 +199,19 @@ export default function Home() {
         setIsConnecting(false);
 
         try {
-          await startRecording(handleAudioData);
+          // Start recording and get the sample rate
+          const recordingSampleRate = await startRecording(handleAudioData);
+
+          // Send configuration to backend
+          if (recordingSampleRate) {
+            console.log(`Sending audio config: ${recordingSampleRate}Hz`);
+            ws.current?.send(JSON.stringify({
+              type: "config",
+              audio: {
+                sampleRate: recordingSampleRate
+              }
+            }));
+          }
         } catch (err) {
           console.error("Failed to start recording:", err);
           setTranscript((prev) => [

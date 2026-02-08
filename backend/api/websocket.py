@@ -75,15 +75,26 @@ async def websocket_endpoint(websocket: WebSocket):
     async def receive_from_client():
         """Receive audio data from the frontend WebSocket."""
         nonlocal running, user_requested_end
+        current_sample_rate = 16000  # Default to 16kHz
+        
         try:
             while running:
                 data = await websocket.receive_text()
                 message = json.loads(data)
 
-                if message.get("type") == "audio":
+                if message.get("type") == "config":
+                    # Update sample rate from frontend config
+                    if "audio" in message and "sampleRate" in message["audio"]:
+                        current_sample_rate = message["audio"]["sampleRate"]
+                        print(f"Received audio config: sample_rate={current_sample_rate}")
+                elif message.get("type") == "audio":
                     audio_data = base64.b64decode(message.get("data", ""))
-                    # Create proper Blob object for Gemini API
-                    audio_blob = types.Blob(data=audio_data, mime_type="audio/pcm;rate=16000")
+                    # Create proper Blob object for Gemini API with dynamic sample rate
+                    # Note: Gemini 2.0 Flash Live supports various sample rates
+                    audio_blob = types.Blob(
+                        data=audio_data, 
+                        mime_type=f"audio/pcm;rate={current_sample_rate}"
+                    )
                     await audio_input_queue.put(audio_blob)
                 elif message.get("type") == "text":
                     await audio_input_queue.put({
@@ -197,6 +208,12 @@ async def websocket_endpoint(websocket: WebSocket):
             # Use proper types for transcription config
             "input_audio_transcription": types.AudioTranscriptionConfig(),
             "output_audio_transcription": types.AudioTranscriptionConfig(),
+            # Enable session resumption for seamless reconnections
+            "session_resumption": types.SessionResumptionConfig(transparent=True),
+            # Enable context window compression for extended sessions
+            "context_window_compression": types.ContextWindowCompressionConfig(
+                slidingWindow=types.SlidingWindow(targetTokens=8000)
+            ),
         }
 
         # Send initial connection message

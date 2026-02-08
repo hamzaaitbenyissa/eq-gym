@@ -14,8 +14,9 @@ interface AudioRecorderState {
 }
 
 interface UseAudioRecorderReturn extends AudioRecorderState {
-    startRecording: (onAudioData: (data: ArrayBuffer) => void) => Promise<void>;
+    startRecording: (onAudioData: (data: ArrayBuffer) => void) => Promise<number>;
     stopRecording: () => void;
+    sampleRate: number | null;
 }
 
 /**
@@ -23,10 +24,11 @@ interface UseAudioRecorderReturn extends AudioRecorderState {
  * 16kHz, 16-bit PCM mono format required by Gemini Live API.
  */
 export function useAudioRecorder(): UseAudioRecorderReturn {
-    const [state, setState] = useState<AudioRecorderState>({
+    const [state, setState] = useState<AudioRecorderState & { sampleRate: number | null }>({
         isRecording: false,
         error: null,
         audioLevel: 0,
+        sampleRate: null,
     });
 
     const audioContextRef = useRef<AudioContext | null>(null);
@@ -101,7 +103,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
      * Start recording audio and stream the processed data via callback
      */
     const startRecording = useCallback(
-        async (onAudioData: (data: ArrayBuffer) => void): Promise<void> => {
+        async (onAudioData: (data: ArrayBuffer) => void): Promise<number> => {
             try {
                 setState((prev) => ({ ...prev, error: null }));
 
@@ -122,6 +124,9 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
                 const audioContext = new AudioContext();
                 audioContextRef.current = audioContext;
 
+                // Update state with actual sample rate
+                setState(prev => ({ ...prev, sampleRate: audioContext.sampleRate }));
+
                 // Create source from stream
                 const sourceNode = audioContext.createMediaStreamSource(stream);
                 sourceNodeRef.current = sourceNode;
@@ -140,13 +145,11 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
                 processorNode.onaudioprocess = (event) => {
                     const inputData = event.inputBuffer.getChannelData(0);
 
-                    // Downsample to 16kHz
-                    const downsampled = downsample(inputData, audioContext.sampleRate, TARGET_SAMPLE_RATE);
+                    // Convert to 16-bit PCM (without downsampling for now to avoid distortion)
+                    // We will send the native sample rate to the backend
+                    const pcmData = floatTo16BitPCM(inputData);
 
-                    // Convert to 16-bit PCM
-                    const pcmData = floatTo16BitPCM(downsampled);
-
-                    // Send as ArrayBuffer (use slice to ensure it's a proper ArrayBuffer)
+                    // Send as ArrayBuffer
                     onAudioData(pcmData.buffer.slice(0) as ArrayBuffer);
                 };
 
@@ -161,7 +164,9 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
                 updateAudioLevel();
 
                 setState((prev) => ({ ...prev, isRecording: true }));
-                console.log("Audio recording started - Streaming 16kHz PCM");
+                console.log(`Audio recording started - Streaming ${audioContext.sampleRate}Hz PCM`);
+
+                return audioContext.sampleRate;
             } catch (error) {
                 const errorMessage = error instanceof Error ? error.message : "Failed to access microphone";
                 setState((prev) => ({ ...prev, error: errorMessage }));
@@ -169,7 +174,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
                 throw error;
             }
         },
-        [downsample, floatTo16BitPCM, updateAudioLevel]
+        [floatTo16BitPCM, updateAudioLevel]
     );
 
     /**
@@ -210,7 +215,7 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
             mediaStreamRef.current = null;
         }
 
-        setState({ isRecording: false, error: null, audioLevel: 0 });
+        setState({ isRecording: false, error: null, audioLevel: 0, sampleRate: null });
         console.log("Audio recording stopped");
     }, []);
 
