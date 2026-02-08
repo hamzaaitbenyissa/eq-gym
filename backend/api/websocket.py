@@ -20,20 +20,24 @@ from config import (
 )
 
 
-async def websocket_endpoint(
-    websocket: WebSocket,
-    scenario_id: str = "salary_negotiation",
-    voice_id: str = "Kore"
-):
+async def websocket_endpoint(websocket: WebSocket):
     """
     Main WebSocket endpoint for real-time chat sessions.
     
     Args:
         websocket: WebSocket connection
-        scenario_id: Selected scenario identifier
-        voice_id: Selected voice identifier
+    
+    Query Parameters:
+        scenario_id: Selected scenario identifier (default: "salary_negotiation")
+        voice_id: Selected voice identifier (default: "Kore")
     """
     await websocket.accept()
+    
+    # Extract query parameters from WebSocket connection
+    query_params = dict(websocket.query_params)
+    scenario_id = query_params.get("scenario_id", "salary_negotiation")
+    voice_id = query_params.get("voice_id", "Kore")
+    
     print(f"Client connected with scenario: {scenario_id}, voice: {voice_id}")
 
     current_scenario = get_scenario(scenario_id)
