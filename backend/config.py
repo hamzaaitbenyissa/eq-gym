@@ -18,7 +18,7 @@ GOOGLE_CLOUD_LOCATION_FEEDBACK = os.getenv("GOOGLE_CLOUD_LOCATION_FEEDBACK", "gl
 
 # Model Configuration
 LIVE_MODEL = os.getenv("LIVE_MODEL", "gemini-live-2.5-flash-native-audio")
-FEEDBACK_MODEL = os.getenv("FEEDBACK_MODEL", "gemini-3-pro-preview")
+FEEDBACK_MODEL = os.getenv("FEEDBACK_MODEL", "gemini-3-pro-preview")  # Required for hackathon
 
 # Audio Configuration
 SEND_SAMPLE_RATE = 16000  # 16kHz input audio

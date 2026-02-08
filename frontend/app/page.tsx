@@ -12,9 +12,11 @@ import SessionView from "./components/SessionView";
 export default function Home() {
   const [isCalling, setIsCalling] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isGeneratingFeedback, setIsGeneratingFeedback] = useState(false);
   const [transcript, setTranscript] = useState<TranscriptMessage[]>([]);
   const [sessionDuration, setSessionDuration] = useState(0);
   const [feedbackData, setFeedbackData] = useState<FeedbackData | null>(null);
+  const [isDarkTheme, setIsDarkTheme] = useState(true);
 
   const ws = useRef<WebSocket | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
@@ -66,6 +68,21 @@ export default function Home() {
       })
       .catch((err) => console.error("Failed to fetch voices:", err));
   }, [API_BASE_URL]);
+
+  // Load theme preference from localStorage
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') {
+      setIsDarkTheme(false);
+    }
+  }, []);
+
+  // Toggle theme and save to localStorage
+  const toggleTheme = () => {
+    const newTheme = !isDarkTheme;
+    setIsDarkTheme(newTheme);
+    localStorage.setItem('theme', newTheme ? 'dark' : 'light');
+  };
 
   // Auto-scroll to bottom of transcript
   useEffect(() => {
@@ -230,6 +247,7 @@ export default function Home() {
           ]);
         } else if (data.type === "feedback_report") {
           setFeedbackData(data.data);
+          setIsGeneratingFeedback(false);
           endCall();
         } else if (data.type === "time_warning") {
           setTimeWarning(data.content);
@@ -268,13 +286,28 @@ export default function Home() {
   const endCall = () => {
     stopRecording();
     stopPlayback();
+    setIsGeneratingFeedback(true);
 
     if (ws.current?.readyState === WebSocket.OPEN) {
       ws.current.send(JSON.stringify({ type: "end_session" }));
     } else {
       setIsCalling(false);
+      setIsGeneratingFeedback(false);
     }
   };
+
+  // Show feedback loading state
+  if (isGeneratingFeedback) {
+    return (
+      <main className={`min-h-screen flex items-center justify-center ${isDarkTheme ? 'bg-[#0a0a0f] text-white' : 'bg-gray-50 text-gray-900'}`}>
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-[#d4a853] mb-6"></div>
+          <h2 className="text-2xl font-bold text-[#d4a853] mb-2">Generating Feedback...</h2>
+          <p className={isDarkTheme ? 'text-gray-400' : 'text-gray-600'}>Analyzing your performance with AI</p>
+        </div>
+      </main>
+    );
+  }
 
   // Show feedback report if available
   if (feedbackData) {
@@ -282,30 +315,49 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0a0a0f] text-white overflow-auto">
+    <main className={`min-h-screen overflow-auto ${isDarkTheme ? 'bg-[#0a0a0f] text-white' : 'bg-gray-50 text-gray-900'}`}>
       {/* Background Ambient Effect */}
       <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-amber-500/5 blur-3xl rounded-full" />
+        <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] blur-3xl rounded-full ${isDarkTheme ? 'bg-amber-500/5' : 'bg-amber-500/10'}`} />
       </div>
 
       {/* Top Navigation Bar */}
-      <nav className="sticky top-0 z-50 bg-[#0a0a0f]/80 backdrop-blur-md border-b border-[#1a1a28]">
+      <nav className={`sticky top-0 z-50 backdrop-blur-md border-b ${isDarkTheme ? 'bg-[#0a0a0f]/80 border-[#1a1a28]' : 'bg-white/80 border-gray-200'}`}>
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <h1 className="text-2xl font-bold text-[#d4a853]" style={{ fontFamily: 'Georgia, serif' }}>
             EQ Gym
           </h1>
 
-          {/* Voice Selector */}
-          {!isCalling && (
-            <VoiceSelector
-              voices={voices}
-              selectedVoice={selectedVoice}
-              onVoiceSelect={setSelectedVoice}
-              onPreview={previewVoice}
-              previewingVoice={previewingVoice}
-              apiBaseUrl={API_BASE_URL}
-            />
-          )}
+          <div className="flex items-center gap-4">
+            {/* Theme Toggle Button */}
+            <button
+              onClick={toggleTheme}
+              className={`p-2 rounded-lg transition-colors ${isDarkTheme ? 'bg-[#1a1a28] hover:bg-[#252538] text-amber-400' : 'bg-gray-100 hover:bg-gray-200 text-amber-600'}`}
+              aria-label="Toggle theme"
+            >
+              {isDarkTheme ? (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+              ) : (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+              )}
+            </button>
+
+            {/* Voice Selector */}
+            {!isCalling && (
+              <VoiceSelector
+                voices={voices}
+                selectedVoice={selectedVoice}
+                onVoiceSelect={setSelectedVoice}
+                onPreview={previewVoice}
+                previewingVoice={previewingVoice}
+                apiBaseUrl={API_BASE_URL}
+              />
+            )}
+          </div>
         </div>
       </nav>
 
@@ -318,6 +370,7 @@ export default function Home() {
             searchQuery={searchQuery}
             selectedScenario={selectedScenario}
             isConnecting={isConnecting}
+            isDarkTheme={isDarkTheme}
             onCategorySelect={setSelectedCategory}
             onSearchChange={setSearchQuery}
             onScenarioSelect={setSelectedScenario}
@@ -332,6 +385,7 @@ export default function Home() {
             isPlaying={isPlaying}
             userAudioLevel={userAudioLevel}
             aiAudioLevel={aiAudioLevel}
+            isDarkTheme={isDarkTheme}
             onEndCall={endCall}
           />
         )}

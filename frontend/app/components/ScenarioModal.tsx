@@ -5,16 +5,18 @@ interface ScenarioModalProps {
     isConnecting: boolean;
     onClose: () => void;
     onStart: () => void;
+    isDarkTheme: boolean;
 }
 
-export default function ScenarioModal({ scenario, isConnecting, onClose, onStart }: ScenarioModalProps) {
+export default function ScenarioModal({ scenario, isConnecting, onClose, onStart, isDarkTheme }: ScenarioModalProps) {
     return (
         <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
             onClick={onClose}
         >
             <div
-                className="bg-[#12121e] rounded-2xl border border-[#252535] max-w-2xl w-full shadow-2xl shadow-amber-500/10 relative overflow-hidden"
+                className={`rounded-2xl border max-w-2xl w-full shadow-2xl shadow-amber-500/10 relative overflow-hidden ${isDarkTheme ? 'bg-[#12121e] border-[#252535]' : 'bg-white border-gray-200'
+                    }`}
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Modal Content */}
@@ -26,32 +28,39 @@ export default function ScenarioModal({ scenario, isConnecting, onClose, onStart
                             <h2 className="text-2xl font-bold text-[#d4a853] mb-2" style={{ fontFamily: 'Georgia, serif' }}>
                                 {scenario.title}
                             </h2>
-                            <p className="text-zinc-400 text-sm">
+                            <p className={`text-sm ${isDarkTheme ? 'text-zinc-400' : 'text-gray-600'}`}>
                                 {scenario.description}
                             </p>
                         </div>
-                        <span className={`badge-${scenario.difficulty || 'medium'} text-[10px] font-bold px-3 py-1.5 rounded uppercase tracking-wider`}>
+                        <span className={`text-[10px] font-bold px-3 py-1.5 rounded uppercase tracking-wider ${scenario.difficulty === 'easy' ? 'bg-green-500/20 text-green-400' :
+                                scenario.difficulty === 'hard' ? 'bg-red-500/20 text-red-400' :
+                                    'bg-amber-500/20 text-amber-400'
+                            }`}>
                             {scenario.difficulty || 'medium'}
                         </span>
                     </div>
 
                     {/* Opening Line */}
-                    <div className="bg-[#0a0a0f] p-6 rounded-xl border border-[#252535] relative overflow-hidden mb-6">
+                    <div className={`p-6 rounded-xl border relative overflow-hidden mb-6 ${isDarkTheme ? 'bg-[#0a0a0f] border-[#252535]' : 'bg-gray-50 border-gray-200'
+                        }`}>
                         <div className="absolute top-0 left-0 w-1 h-full bg-[#d4a853]" />
-                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-semibold mb-3 ml-4">
+                        <p className={`text-[10px] uppercase tracking-widest font-semibold mb-3 ml-4 ${isDarkTheme ? 'text-zinc-500' : 'text-gray-500'
+                            }`}>
                             Opening Line
                         </p>
-                        <p className="text-zinc-200 text-lg leading-relaxed ml-4 italic">
+                        <p className={`text-lg leading-relaxed ml-4 italic ${isDarkTheme ? 'text-zinc-200' : 'text-gray-900'
+                            }`}>
                             "{scenario.opening_line}"
                         </p>
                     </div>
 
                     {/* AI Role */}
                     <div className="mb-6">
-                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-semibold mb-2">
+                        <p className={`text-[10px] uppercase tracking-widest font-semibold mb-2 ${isDarkTheme ? 'text-zinc-500' : 'text-gray-500'
+                            }`}>
                             Your Opponent
                         </p>
-                        <p className="text-zinc-300 text-sm">
+                        <p className={`text-sm ${isDarkTheme ? 'text-zinc-300' : 'text-gray-700'}`}>
                             {scenario.ai_role}
                         </p>
                     </div>
@@ -59,14 +68,18 @@ export default function ScenarioModal({ scenario, isConnecting, onClose, onStart
                     {/* Tags */}
                     {scenario.tags && scenario.tags.length > 0 && (
                         <div className="mb-6">
-                            <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-semibold mb-2">
+                            <p className={`text-[10px] uppercase tracking-widest font-semibold mb-2 ${isDarkTheme ? 'text-zinc-500' : 'text-gray-500'
+                                }`}>
                                 Skills Practiced
                             </p>
                             <div className="flex flex-wrap gap-2">
                                 {scenario.tags.map((tag: string, idx: number) => (
                                     <span
                                         key={idx}
-                                        className="px-3 py-1 bg-[#1a1a28] border border-[#252535] rounded-full text-xs text-zinc-400"
+                                        className={`px-3 py-1 border rounded-full text-xs ${isDarkTheme
+                                                ? 'bg-[#1a1a28] border-[#252535] text-zinc-400'
+                                                : 'bg-gray-100 border-gray-300 text-gray-700'
+                                            }`}
                                     >
                                         {tag}
                                     </span>
@@ -96,13 +109,16 @@ export default function ScenarioModal({ scenario, isConnecting, onClose, onStart
                         </button>
                         <button
                             onClick={onClose}
-                            className="px-6 py-4 bg-[#1a1a28] hover:bg-[#252535] text-zinc-400 hover:text-white rounded-full font-medium transition-colors cursor-pointer"
+                            className={`px-6 py-4 rounded-full font-medium transition-colors cursor-pointer ${isDarkTheme
+                                    ? 'bg-[#1a1a28] hover:bg-[#252535] text-zinc-400 hover:text-white'
+                                    : 'bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900'
+                                }`}
                         >
                             Cancel
                         </button>
                     </div>
 
-                    <p className="text-xs text-zinc-600 text-center mt-4">
+                    <p className={`text-xs text-center mt-4 ${isDarkTheme ? 'text-zinc-600' : 'text-gray-500'}`}>
                         2 minute session · Instant AI feedback
                     </p>
                 </div>

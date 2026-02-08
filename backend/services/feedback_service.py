@@ -38,7 +38,7 @@ async def generate_feedback(
     - improvements: Array of 1-2 concrete actionable tips.
     - rewrite: Object with 'original' (a suboptimal user line) and 'better' (a more effective version).
     
-    Do not wrap in markdown code blocks. Just raw JSON.
+    IMPORTANT: Respond ONLY with the JSON object. No markdown, no code blocks, no explanations.
     """
     
     try:
@@ -46,9 +46,19 @@ async def generate_feedback(
         response = await client.aio.models.generate_content(
             model=FEEDBACK_MODEL,
             contents=prompt,
-            config={"response_mime_type": "application/json"}
+            config={
+                "response_mime_type": "application/json",
+                "temperature": 0.7,
+            }
         )
-        return json.loads(response.text)
+        
+        # Extract text, ignoring thought signatures
+        feedback_text = response.text
+        return json.loads(feedback_text)
+    except json.JSONDecodeError as e:
+        print(f"Failed to parse feedback JSON: {e}")
+        print(f"Response text: {response.text if 'response' in locals() else 'No response'}")
+        return None
     except Exception as e:
         print(f"Feedback generation error: {e}")
         return None

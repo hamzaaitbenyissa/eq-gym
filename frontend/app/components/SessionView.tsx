@@ -9,6 +9,7 @@ interface SessionViewProps {
     isPlaying: boolean;
     userAudioLevel: number;
     aiAudioLevel: number;
+    isDarkTheme: boolean;
     onEndCall: () => void;
 }
 
@@ -26,6 +27,7 @@ export default function SessionView({
     isPlaying,
     userAudioLevel,
     aiAudioLevel,
+    isDarkTheme,
     onEndCall,
 }: SessionViewProps) {
     return (
@@ -51,7 +53,7 @@ export default function SessionView({
                         <p className="text-xs text-[#b8923a] font-mono uppercase tracking-widest">LIVE SESSION</p>
                     </div>
                 </div>
-                <div className={`font-mono text-2xl tracking-widest font-light ${timeWarning ? 'text-[#d4a853]' : 'text-zinc-500'}`}>
+                <div className={`font-mono text-2xl tracking-widest font-light ${timeWarning ? 'text-[#d4a853]' : isDarkTheme ? 'text-zinc-500' : 'text-gray-600'}`}>
                     {formatDuration(sessionDuration)}
                 </div>
             </div>
@@ -70,14 +72,26 @@ export default function SessionView({
             <div className="w-full flex justify-center mt-auto">
                 <button
                     onClick={onEndCall}
-                    className="group flex items-center gap-3 px-6 py-3 rounded-full bg-[#12121e] hover:bg-[#1a1a2a] border border-[#252535] hover:border-[#d4a853]/50 transition-all z-20 cursor-pointer"
+                    className={`group flex items-center gap-3 px-6 py-3 rounded-full border transition-all z-20 cursor-pointer ${isDarkTheme
+                            ? 'bg-[#12121e] hover:bg-[#1a1a2a] border-[#252535] hover:border-[#d4a853]/50'
+                            : 'bg-white hover:bg-gray-50 border-gray-300 hover:border-[#d4a853]/50'
+                        }`}
                 >
-                    <div className="w-8 h-8 rounded-full bg-[#1a1a2a] group-hover:bg-[#d4a853] flex items-center justify-center transition-colors">
-                        <svg className="w-4 h-4 text-zinc-400 group-hover:text-[#0a0a0f]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${isDarkTheme
+                            ? 'bg-[#1a1a2a] group-hover:bg-[#d4a853]'
+                            : 'bg-gray-100 group-hover:bg-[#d4a853]'
+                        }`}>
+                        <svg className={`w-4 h-4 transition-colors ${isDarkTheme
+                                ? 'text-zinc-400 group-hover:text-[#0a0a0f]'
+                                : 'text-gray-600 group-hover:text-[#0a0a0f]'
+                            }`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </div>
-                    <span className="text-zinc-400 group-hover:text-[#d4a853] font-medium">End Session</span>
+                    <span className={`font-medium transition-colors ${isDarkTheme
+                            ? 'text-zinc-400 group-hover:text-[#d4a853]'
+                            : 'text-gray-600 group-hover:text-[#d4a853]'
+                        }`}>End Session</span>
                 </button>
             </div>
         </div>

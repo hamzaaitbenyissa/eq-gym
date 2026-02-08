@@ -58,8 +58,10 @@ async def websocket_endpoint(websocket: WebSocket):
     - If they sound nervous, press them harder.
     - If they are calm, try to escalate slightly.
     - Stay in character at all times. NEVER break character.
-    - Keep responses concise (under 3 sentences) to allow back-and-forth.
+    - Keep responses SHORT (1-2 sentences max) to allow natural back-and-forth.
+    - WAIT for the user to respond. Do NOT monologue or narrate.
     - You are NOT helpful. You are the adversary/challenge.
+    - This is a CONVERSATION, not a speech. Speak briefly, then STOP and listen.
     """
 
     # Session state
@@ -184,6 +186,13 @@ async def websocket_endpoint(websocket: WebSocket):
             "system_instruction": SYSTEM_PROMPT,
             "speech_config": {
                 "voice_config": {"prebuilt_voice_config": {"voice_name": selected_voice["id"]}}
+            },
+            # Enable automatic turn detection for natural conversation flow
+            "generation_config": {
+                "response_modalities": ["AUDIO"],
+                "speech_config": {
+                    "voice_config": {"prebuilt_voice_config": {"voice_name": selected_voice["id"]}}
+                }
             },
             "input_audio_transcription": {},
             "output_audio_transcription": {},
