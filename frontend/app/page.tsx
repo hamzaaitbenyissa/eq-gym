@@ -248,7 +248,9 @@ export default function Home() {
         } else if (data.type === "feedback_report") {
           setFeedbackData(data.data);
           setIsGeneratingFeedback(false);
-          endCall();
+          setIsCalling(false);
+          stopRecording();
+          stopPlayback();
         } else if (data.type === "time_warning") {
           setTimeWarning(data.content);
           setTimeout(() => setTimeWarning(null), 5000);
@@ -273,6 +275,8 @@ export default function Home() {
         stopRecording();
         stopPlayback();
         setIsCalling(false);
+        // If we were waiting for feedback but WebSocket closed, reset the flag
+        setIsGeneratingFeedback(false);
       };
     } catch (error) {
       console.error("Failed to start call:", error);
