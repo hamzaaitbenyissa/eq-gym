@@ -246,7 +246,11 @@ export default function Home() {
             },
           ]);
         } else if (data.type === "feedback_report") {
-          setFeedbackData(data.data);
+          // Include transcript in feedbackData
+          setFeedbackData({
+            ...data.data,
+            transcript: data.transcript || []
+          });
           setIsGeneratingFeedback(false);
           setIsCalling(false);
           stopRecording();

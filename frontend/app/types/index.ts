@@ -17,6 +17,7 @@ export interface FeedbackData {
         original: string;
         better: string;
     };
+    transcript?: Array<{ role: string; content: string }>;
 }
 
 export interface Scenario {

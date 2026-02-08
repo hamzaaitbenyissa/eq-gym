@@ -44,7 +44,7 @@ clean:
 # Deploy to Google Cloud Run
 # Project & Region Config
 PROJECT_ID := $(shell grep GOOGLE_CLOUD_PROJECT backend/.env | cut -d '=' -f2)
-REGION := $(shell grep GOOGLE_CLOUD_LOCATION backend/.env | cut -d '=' -f2)
+REGION := $(shell grep GOOGLE_CLOUD_LOCATION_LIVE backend/.env | cut -d '=' -f2)
 REPO_NAME := eq-gym-repo
 BACKEND_NAME := eq-gym-backend
 FRONTEND_NAME := eq-gym-frontend

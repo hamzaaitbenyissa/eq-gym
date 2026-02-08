@@ -63,15 +63,41 @@ export default function FeedbackReport({ feedbackData, onReset }: FeedbackReport
                         <div className="space-y-3 text-sm">
                             <div>
                                 <p className="text-[10px] text-red-400/70 mb-1 uppercase">Original (Suboptimal):</p>
-                                <p className="text-zinc-400 italic">"{feedbackData.rewrite.original}"</p>
+                                <p className="text-zinc-400 italic">&quot;{feedbackData.rewrite.original}&quot;</p>
                             </div>
                             <div className="w-full h-px bg-[#252535]" />
                             <div>
                                 <p className="text-[10px] text-emerald-400/70 mb-1 uppercase">Better Version:</p>
-                                <p className="text-zinc-200">"{feedbackData.rewrite.better}"</p>
+                                <p className="text-zinc-200">&quot;{feedbackData.rewrite.better}&quot;</p>
                             </div>
                         </div>
                     </div>
+
+                    {/* Conversation Transcript */}
+                    {feedbackData.transcript && feedbackData.transcript.length > 0 && (
+                        <div className="bg-[#12121e]/50 p-5 rounded-xl border border-[#252535]">
+                            <h3 className="text-lg font-semibold text-zinc-300 mb-4 flex items-center gap-2">
+                                <span className="text-xl">💬</span> Conversation Transcript
+                            </h3>
+                            <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
+                                {feedbackData.transcript.map((msg, i) => (
+                                    <div
+                                        key={i}
+                                        className={`p-3 rounded-lg text-sm ${msg.role === 'user'
+                                                ? 'bg-blue-500/10 border border-blue-500/20 ml-4'
+                                                : 'bg-[#1a1a28] border border-[#252535] mr-4'
+                                            }`}
+                                    >
+                                        <p className={`text-[10px] uppercase mb-1 ${msg.role === 'user' ? 'text-blue-400' : 'text-[#d4a853]'
+                                            }`}>
+                                            {msg.role === 'user' ? 'You' : 'AI'}
+                                        </p>
+                                        <p className="text-zinc-300">{msg.content}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <button

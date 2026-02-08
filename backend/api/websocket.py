@@ -7,6 +7,7 @@ import asyncio
 import time
 import base64
 from fastapi import WebSocket, WebSocketDisconnect
+from google.genai import types
 from services import get_scenario, get_voice, generate_feedback
 from services.gemini_client import get_live_client
 from config import (
@@ -45,23 +46,23 @@ async def websocket_endpoint(websocket: WebSocket):
     
     # Build system prompt for the AI role
     SYSTEM_PROMPT = f"""
-    You are playing the role of '{current_scenario['ai_role']}' in a high-stakes social simulation.
+    You are '{current_scenario['ai_role']}' in a LIVE VOICE conversation.
     
     SCENARIO: {current_scenario['title']}
-    DESCRIPTION: {current_scenario['description']}
-    YOUR ROLE DETAILED: {current_scenario['ai_role']}
-    USER ROLE: {current_scenario['user_role']}
-    VOICE STYLE: {current_scenario['voice_style']}
-
-    Your goal is to be a difficult but realistic person in this specific scenario.
-    React naturally to the user's tone, pace, and word choice.
-    - If they sound nervous, press them harder.
-    - If they are calm, try to escalate slightly.
-    - Stay in character at all times. NEVER break character.
-    - Keep responses SHORT (1-2 sentences max) to allow natural back-and-forth.
-    - WAIT for the user to respond. Do NOT monologue or narrate.
-    - You are NOT helpful. You are the adversary/challenge.
-    - This is a CONVERSATION, not a speech. Speak briefly, then STOP and listen.
+    CONTEXT: {current_scenario['description']}
+    
+    THIS IS A REAL-TIME VOICE CALL. The user is speaking to you through audio.
+    You will hear their voice and respond with your voice.
+    
+    CRITICAL RULES:
+    1. Keep responses SHORT - one sentence, max 15 words
+    2. Listen to what the user ACTUALLY SAYS and respond to THAT
+    3. After you speak, STOP and wait for them to reply
+    4. Be challenging but realistic for this scenario
+    5. Stay in character - you are the {current_scenario['ai_role']}
+    
+    Do NOT narrate, do NOT describe actions, do NOT say what the user said.
+    Just have a natural voice conversation.
     """
 
     # Session state
@@ -81,10 +82,9 @@ async def websocket_endpoint(websocket: WebSocket):
 
                 if message.get("type") == "audio":
                     audio_data = base64.b64decode(message.get("data", ""))
-                    await audio_input_queue.put({
-                        "data": audio_data,
-                        "mime_type": "audio/pcm"
-                    })
+                    # Create proper Blob object for Gemini API
+                    audio_blob = types.Blob(data=audio_data, mime_type="audio/pcm;rate=16000")
+                    await audio_input_queue.put(audio_blob)
                 elif message.get("type") == "text":
                     await audio_input_queue.put({
                         "text": message.get("content", ""),
@@ -109,7 +109,7 @@ async def websocket_endpoint(websocket: WebSocket):
             while running:
                 try:
                     msg = await asyncio.wait_for(audio_input_queue.get(), timeout=0.1)
-                    if "data" in msg:
+                    if isinstance(msg, types.Blob):
                         await session.send_realtime_input(audio=msg)
                         audio_chunks_sent += 1
                         if audio_chunks_sent % 50 == 0:  # Log every 50 chunks
@@ -153,6 +153,7 @@ async def websocket_endpoint(websocket: WebSocket):
 
                 # Handle transcriptions
                 if response.server_content:
+                    # Handle user input transcription
                     if response.server_content.input_transcription:
                         text = response.server_content.input_transcription.text
                         if text:
@@ -187,15 +188,15 @@ async def websocket_endpoint(websocket: WebSocket):
             "speech_config": {
                 "voice_config": {"prebuilt_voice_config": {"voice_name": selected_voice["id"]}}
             },
-            # Enable automatic turn detection for natural conversation flow
-            "generation_config": {
-                "response_modalities": ["AUDIO"],
-                "speech_config": {
-                    "voice_config": {"prebuilt_voice_config": {"voice_name": selected_voice["id"]}}
+            # Enable automatic voice activity detection for natural turn-taking
+            "realtime_input_config": {
+                "automatic_activity_detection": {
+                    "disabled": False,  # Enable VAD
                 }
             },
-            "input_audio_transcription": {},
-            "output_audio_transcription": {},
+            # Use proper types for transcription config
+            "input_audio_transcription": types.AudioTranscriptionConfig(),
+            "output_audio_transcription": types.AudioTranscriptionConfig(),
         }
 
         # Send initial connection message
@@ -248,20 +249,30 @@ async def websocket_endpoint(websocket: WebSocket):
                 async with client.aio.live.connect(model=LIVE_MODEL, config=config) as live_session:
                     print(f"Connected to Gemini Live API (connection #{connection_count})")
                     
-                    # On reconnection, send conversation context so AI remembers
-                    if connection_count > 1 and len(transcript_log) > 0:
-                        # Build context from recent transcript
-                        recent = transcript_log[-6:]  # Last 6 exchanges
-                        context_lines = [f"{msg['role'].upper()}: {msg['content']}" for msg in recent]
-                        context = "\n".join(context_lines)
-                        
-                        context_msg = f"[CONTINUATION - You are in an ongoing roleplay. Here's the recent conversation:\n{context}\n\nContinue the roleplay naturally based on what the user says next.]"
-                        
+                    # On first connection, have AI speak the opening line
+                    if connection_count == 1:
+                        # Tell AI to speak the opening line directly
+                        opening_prompt = f"Say this to start the conversation: {current_scenario['opening_line']}"
                         await live_session.send_client_content(
-                            turns=[{"role": "user", "parts": [{"text": context_msg}]}],
+                            turns=[{"role": "user", "parts": [{"text": opening_prompt}]}],
                             turn_complete=True
                         )
-                        print(f"Sent context with {len(recent)} recent messages")
+                        print(f"Sent opening line prompt")
+                    # On reconnection, send conversation context using proper turn structure
+                    elif len(transcript_log) > 0:
+                        # Build proper turns from recent transcript
+                        recent = transcript_log[-4:]  # Last 4 exchanges (reduced to avoid confusion)
+                        turns = []
+                        for msg in recent:
+                            role = "user" if msg["role"] == "user" else "model"
+                            turns.append({"role": role, "parts": [{"text": msg["content"]}]})
+                        
+                        # Send context as proper conversation turns
+                        await live_session.send_client_content(
+                            turns=turns,
+                            turn_complete=True
+                        )
+                        print(f"Sent context with {len(recent)} turns")
                     
                     # Run send and receive tasks concurrently
                     receive_task = asyncio.create_task(receive_from_gemini(live_session))
@@ -336,7 +347,8 @@ async def websocket_endpoint(websocket: WebSocket):
                 try:
                     await websocket.send_text(json.dumps({
                         "type": "feedback_report",
-                        "data": feedback
+                        "data": feedback,
+                        "transcript": transcript_log
                     }))
                 except Exception as e:
                     print(f"Failed to send feedback: {e}")
