@@ -55,7 +55,6 @@ export default function Home() {
       .then((res) => res.json())
       .then((data) => {
         setScenarios(data);
-        if (data.length > 0) setSelectedScenario(data[0]);
       })
       .catch((err) => console.error("Failed to fetch scenarios:", err));
 
