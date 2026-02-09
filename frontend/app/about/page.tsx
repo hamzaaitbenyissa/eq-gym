@@ -154,6 +154,86 @@ export default function AboutPage() {
                     </ul>
                 </section>
 
+                {/* Built With - Technology Showcase */}
+                <section className={`rounded-2xl p-8 mb-8 ${isDarkTheme ? 'bg-[#12121e] border border-[#252535]' : 'bg-white border border-gray-200 shadow-sm'}`}>
+                    <h2 className="text-2xl font-semibold text-[#d4a853] mb-6 flex items-center gap-3">
+                        <span className="text-3xl">⚙️</span> Built With
+                    </h2>
+
+                    {/* Hero Technologies */}
+                    <div className="grid md:grid-cols-2 gap-4 mb-6">
+                        {/* Gemini 3 */}
+                        <div className={`p-5 rounded-xl ${isDarkTheme ? 'bg-gradient-to-br from-[#1a1a28] to-[#12121e] border border-[#252535]' : 'bg-gradient-to-br from-blue-50 to-white border border-blue-100'}`}>
+                            <div className="flex items-center gap-3 mb-3">
+                                <span className="text-3xl">🧠</span>
+                                <div>
+                                    <h3 className={`font-bold text-lg ${isDarkTheme ? 'text-white' : 'text-gray-900'}`}>Gemini 3</h3>
+                                    <span className={`text-xs px-2 py-0.5 rounded-full ${isDarkTheme ? 'bg-blue-500/20 text-blue-400' : 'bg-blue-100 text-blue-700'}`}>Core AI</span>
+                                </div>
+                            </div>
+                            <p className={`text-sm leading-relaxed ${isDarkTheme ? 'text-zinc-400' : 'text-gray-600'}`}>
+                                Powers all AI capabilities in EQ Gym:
+                            </p>
+                            <ul className={`mt-2 space-y-1 text-sm ${isDarkTheme ? 'text-zinc-400' : 'text-gray-600'}`}>
+                                <li className="flex gap-2"><span className="text-[#d4a853]">•</span> Real-time voice conversations via Gemini Live API</li>
+                                <li className="flex gap-2"><span className="text-[#d4a853]">•</span> Scenario generation from natural language</li>
+                                <li className="flex gap-2"><span className="text-[#d4a853]">•</span> Deep EQ feedback analysis post-session</li>
+                            </ul>
+                        </div>
+
+                        {/* AntiGravity */}
+                        <div className={`p-5 rounded-xl ${isDarkTheme ? 'bg-gradient-to-br from-[#1a1a28] to-[#12121e] border border-[#252535]' : 'bg-gradient-to-br from-purple-50 to-white border border-purple-100'}`}>
+                            <div className="flex items-center gap-3 mb-3">
+                                <span className="text-3xl">🚀</span>
+                                <div>
+                                    <h3 className={`font-bold text-lg ${isDarkTheme ? 'text-white' : 'text-gray-900'}`}>AntiGravity</h3>
+                                    <span className={`text-xs px-2 py-0.5 rounded-full ${isDarkTheme ? 'bg-purple-500/20 text-purple-400' : 'bg-purple-100 text-purple-700'}`}>Development</span>
+                                </div>
+                            </div>
+                            <p className={`text-sm leading-relaxed ${isDarkTheme ? 'text-zinc-400' : 'text-gray-600'}`}>
+                                AI-powered coding assistant used to build this entire application:
+                            </p>
+                            <ul className={`mt-2 space-y-1 text-sm ${isDarkTheme ? 'text-zinc-400' : 'text-gray-600'}`}>
+                                <li className="flex gap-2"><span className="text-[#d4a853]">•</span> Full-stack development & architecture</li>
+                                <li className="flex gap-2"><span className="text-[#d4a853]">•</span> Real-time WebSocket implementation</li>
+                                <li className="flex gap-2"><span className="text-[#d4a853]">•</span> UI/UX design & component creation</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    {/* Full Stack */}
+                    <h3 className={`font-semibold mb-4 ${isDarkTheme ? 'text-zinc-300' : 'text-gray-700'}`}>Full Technology Stack</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        {[
+                            { name: "Next.js 16", desc: "React framework", icon: "▲" },
+                            { name: "FastAPI", desc: "Python backend", icon: "⚡" },
+                            { name: "TypeScript", desc: "Type safety", icon: "📘" },
+                            { name: "Tailwind CSS", desc: "Styling", icon: "🎨" },
+                            { name: "Web Audio API", desc: "Audio capture", icon: "🎤" },
+                            { name: "WebSockets", desc: "Real-time comms", icon: "🔌" },
+                            { name: "Vertex AI", desc: "Cloud platform", icon: "☁️" },
+                            { name: "jsPDF", desc: "PDF export", icon: "📄" },
+                        ].map((tech) => (
+                            <div
+                                key={tech.name}
+                                className={`p-3 rounded-lg text-center ${isDarkTheme ? 'bg-[#0a0a0f] border border-[#1a1a28]' : 'bg-gray-50 border border-gray-100'}`}
+                            >
+                                <span className="text-xl">{tech.icon}</span>
+                                <div className={`text-sm font-medium mt-1 ${isDarkTheme ? 'text-white' : 'text-gray-900'}`}>{tech.name}</div>
+                                <div className={`text-xs ${isDarkTheme ? 'text-zinc-500' : 'text-gray-500'}`}>{tech.desc}</div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Architecture note */}
+                    <div className={`mt-6 p-4 rounded-lg ${isDarkTheme ? 'bg-[#0a0a0f] border border-[#1a1a28]' : 'bg-gray-50 border border-gray-100'}`}>
+                        <p className={`text-sm ${isDarkTheme ? 'text-zinc-400' : 'text-gray-600'}`}>
+                            <strong className="text-[#d4a853]">Architecture:</strong> The frontend captures audio at native sample rate, streams it via WebSocket to a FastAPI backend, which bridges to Gemini Live API for real-time voice AI.
+                            Post-session, Gemini 3 analyzes the transcript for personalized EQ coaching feedback.
+                        </p>
+                    </div>
+                </section>
+
                 {/* CTA */}
                 <div className="text-center py-8">
                     <Link

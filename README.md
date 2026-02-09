@@ -1,48 +1,76 @@
 # EQ Gym 🥋
 
-**EQ Gym** is a real-time, AI-powered "flight simulator" for high-stakes social interactions. Built for the Gemini 3 Hackathon, it leverages the **Gemini Multimodal Live API** to help users practice communication skills, emotional intelligence, and composure in a realistic, low-latency environment.
+[![GitHub](https://img.shields.io/badge/GitHub-Open%20Source-black?logo=github)](https://github.com/hamzaaitbenyissa/eq-gym)
+
+**EQ Gym** is a real-time, AI-powered "flight simulator" for high-stakes social interactions. Built for the Gemini 3 Hackathon, it leverages the **Gemini 3 Multimodal Live API** via Vertex AI to help users practice communication skills, emotional intelligence, and composure in a realistic, low-latency environment.
+
+**Built with:** Gemini 3 + AntiGravity
 
 ## 🚀 Quick Start
 
-### 1. Prerequisites
-- Python 3.9+
+### Prerequisites
+- Python 3.10+
 - Node.js 18+
-- A Google Gemini API Key (with access to Gemini 2.0 Flash)
+- Google Cloud Project with Vertex AI enabled
+- `gcloud` CLI authenticated (`gcloud auth application-default login`)
 
-### 2. Backend Setup
+### One Command Start
+```bash
+make run
+```
+This starts both frontend (port 3000) and backend (port 8000).
+
+### Manual Setup
+
+#### Backend
 ```bash
 cd backend
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-# Create a .env file and add your GEMINI_API_KEY
-echo "GEMINI_API_KEY=your_api_key_here" > .env
+
+# Set environment variables
+export GOOGLE_CLOUD_PROJECT=your-project-id
+export GOOGLE_CLOUD_LOCATION=us-central1
+
 uvicorn main:app --reload
 ```
 
-### 3. Frontend Setup
+#### Frontend
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+
 Open [http://localhost:3000](http://localhost:3000) to start your first session.
 
 ## 🏗️ Project Structure
 - `backend/`: FastAPI server handling WebSocket connections and Gemini Live API integration.
-- `frontend/`: Next.js application with a real-time voice interface and performance dashboard.
-- `GEMINI.md`: Context file for AI agents (Antigravity/Cursor) to understand the project deeply.
+- `frontend/`: Next.js application with real-time voice interface and EQ feedback system.
+- `GEMINI.md`: Context file for AI agents (AntiGravity/Cursor) to understand the project deeply.
 
 ## 🛠️ Tech Stack
-- **Frontend:** Next.js, TypeScript, Tailwind CSS.
-- **Backend:** FastAPI, Python, WebSockets.
-- **AI:** Google Gemini 3 Flash (Multimodal Live).
+- **Frontend:** Next.js 16, TypeScript, Tailwind CSS
+- **Backend:** FastAPI, Python, WebSockets
+- **AI:** Gemini 3 via Vertex AI (Live API + Pro for feedback)
+- **Development:** AntiGravity (AI-powered coding assistant)
 
 ## 🎯 Key Features
-- **Real-time Interaction:** Low-latency voice calls with an AI adversary.
-- **Multimodal Feedback:** Analysis of both *what* you say and *how* you say it (tone/composure).
-- **Dynamic Scenarios:** Practice everything from salary negotiations to conflict resolution.
-- **Performance Scorecard:** Post-session feedback and EQ scoring.
+- **50+ Practice Scenarios:** Workplace, relationships, customer service, and more
+- **Real-time Voice AI:** Low-latency bidirectional audio via Gemini Live API
+- **Custom Scenario Generator:** Describe any situation, AI creates a practice scenario
+- **Gender-Aware Voice:** Relationship scenarios auto-select appropriate AI voices
+- **EQ Feedback System:** Post-session analysis with scores and actionable advice
+- **PDF Export:** Download your feedback reports
+
+## 🔧 Environment Variables
+
+```bash
+GOOGLE_CLOUD_PROJECT=your-gcp-project-id
+GOOGLE_CLOUD_LOCATION=us-central1        # For Live API
+GOOGLE_CLOUD_LOCATION_FEEDBACK=global    # For Feedback API
+```
 
 ---
 *Built for the Gemini 3 Hackathon 2026.*
