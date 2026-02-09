@@ -13,7 +13,6 @@ from services.gemini_live import GeminiLive
 from config import (
     RECEIVE_SAMPLE_RATE,
     SESSION_TIME_LIMIT,
-    TIME_WARNING,
 )
 
 
@@ -66,7 +65,6 @@ START the conversation with: "{current_scenario['opening_line']}"
     transcript_log = []
     session_start_time = time.time()
     session_active = True
-    warning_sent = False
     
     # Shared queues
     audio_input_queue = asyncio.Queue()
@@ -135,23 +133,10 @@ START the conversation with: "{current_scenario['opening_line']}"
 
     async def check_time_limit():
         """Check session time limit."""
-        nonlocal session_active, warning_sent
+        nonlocal session_active
         
         while session_active:
             elapsed = time.time() - session_start_time
-            
-            if elapsed >= TIME_WARNING and not warning_sent:
-                warning_sent = True
-                remaining = int(SESSION_TIME_LIMIT - elapsed)
-                print(f"⏱️ Sending {remaining}s warning")
-                try:
-                    await websocket.send_text(json.dumps({
-                        "type": "time_warning",
-                        "content": f"⏱️ {remaining} seconds remaining!",
-                        "remaining": remaining,
-                    }))
-                except:
-                    pass
             
             if elapsed >= SESSION_TIME_LIMIT:
                 print(f"⏱️ Time limit reached")

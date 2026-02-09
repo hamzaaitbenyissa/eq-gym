@@ -31,7 +31,7 @@ export default function Home() {
   const [voices, setVoices] = useState<Voice[]>([]);
   const [selectedVoice, setSelectedVoice] = useState<Voice | null>(null);
   const [previewingVoice, setPreviewingVoice] = useState<string | null>(null);
-  const [timeWarning, setTimeWarning] = useState<string | null>(null);
+  const [sessionEnded, setSessionEnded] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -110,6 +110,23 @@ export default function Home() {
     };
   }, [isCalling]);
 
+  // Auto-end session when time limit is reached
+  const SESSION_LIMIT = 120;
+  useEffect(() => {
+    if (isCalling && sessionDuration >= SESSION_LIMIT) {
+      console.log("⏱️ Time limit reached - auto-ending session");
+      stopRecording();
+      stopPlayback();
+      setIsCalling(false);
+      setIsGeneratingFeedback(true);
+
+      // Send end_session to backend
+      if (ws.current?.readyState === WebSocket.OPEN) {
+        ws.current.send(JSON.stringify({ type: "end_session" }));
+      }
+    }
+  }, [sessionDuration, isCalling, stopRecording, stopPlayback]);
+
   /**
    * Preview a voice by playing a short audio sample
    */
@@ -149,7 +166,9 @@ export default function Home() {
     setFeedbackData(null);
     setTranscript([]);
     setSessionDuration(0);
+    setSessionEnded(false);
     setIsCalling(false);
+    setIsGeneratingFeedback(false);
   };
 
   /**
@@ -186,7 +205,6 @@ export default function Home() {
     setTranscript([]);
     setSessionDuration(0);
     setFeedbackData(null);
-    setTimeWarning(null);
 
     try {
       const voiceId = selectedVoice?.id || "Kore";
@@ -267,9 +285,13 @@ export default function Home() {
           setIsCalling(false);
           stopRecording();
           stopPlayback();
-        } else if (data.type === "time_warning") {
-          setTimeWarning(data.content);
-          setTimeout(() => setTimeWarning(null), 5000);
+        } else if (data.type === "system" && data.content?.includes("Time limit")) {
+          // Time expired - immediately end session and show loading
+          setSessionEnded(true);
+          setIsCalling(false);
+          setIsGeneratingFeedback(true);
+          stopRecording();
+          stopPlayback();
         } else if (data.type === "interrupted") {
           // User spoke while AI was talking - immediately stop AI audio
           console.log("User interrupted AI - stopping playback");
@@ -386,7 +408,40 @@ export default function Home() {
       </nav>
 
       <div className="relative z-10 max-w-5xl mx-auto px-6 py-10">
-        {!isCalling ? (
+        {/* Show feedback report when available */}
+        {feedbackData ? (
+          <FeedbackReport
+            feedbackData={feedbackData}
+            onReset={resetSession}
+          />
+        ) : isGeneratingFeedback ? (
+          /* Show generating feedback loading state */
+          <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6">
+            <div className="relative w-24 h-24">
+              <div className="absolute inset-0 rounded-full border-4 border-[#d4a853]/20"></div>
+              <div className="absolute inset-0 rounded-full border-4 border-t-[#d4a853] animate-spin"></div>
+            </div>
+            <div className="text-center">
+              <h2 className="text-xl font-semibold text-[#d4a853] mb-2" style={{ fontFamily: 'Georgia, serif' }}>
+                Generating Feedback...
+              </h2>
+              <p className={`text-sm ${isDarkTheme ? 'text-zinc-400' : 'text-gray-600'}`}>
+                Analyzing your session performance
+              </p>
+            </div>
+          </div>
+        ) : isCalling ? (
+          <SessionView
+            scenario={selectedScenario!}
+            sessionDuration={sessionDuration}
+            isRecording={isRecording}
+            isPlaying={isPlaying}
+            userAudioLevel={userAudioLevel}
+            aiAudioLevel={aiAudioLevel}
+            isDarkTheme={isDarkTheme}
+            onEndCall={endCall}
+          />
+        ) : (
           <ScenarioGrid
             scenarios={scenarios}
             categories={categories}
@@ -399,18 +454,6 @@ export default function Home() {
             onSearchChange={setSearchQuery}
             onScenarioSelect={setSelectedScenario}
             onStartCall={startCall}
-          />
-        ) : (
-          <SessionView
-            scenario={selectedScenario!}
-            sessionDuration={sessionDuration}
-            timeWarning={timeWarning}
-            isRecording={isRecording}
-            isPlaying={isPlaying}
-            userAudioLevel={userAudioLevel}
-            aiAudioLevel={aiAudioLevel}
-            isDarkTheme={isDarkTheme}
-            onEndCall={endCall}
           />
         )}
       </div>
