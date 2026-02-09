@@ -6,6 +6,7 @@ import { useAudioRecorder } from "./hooks/useAudioRecorder";
 import { useAudioPlayer } from "./hooks/useAudioPlayer";
 import { TranscriptMessage, FeedbackData, Scenario, Voice, Category } from "./types";
 import FeedbackReport from "./components/FeedbackReport";
+import FeedbackLoader from "./components/FeedbackLoader";
 import VoiceSelector from "./components/VoiceSelector";
 import ScenarioGrid from "./components/ScenarioGrid";
 import SessionView from "./components/SessionView";
@@ -436,15 +437,7 @@ export default function Home() {
 
   // Show feedback loading state
   if (isGeneratingFeedback) {
-    return (
-      <main className={`min-h-screen flex items-center justify-center ${isDarkTheme ? 'bg-[#0a0a0f] text-white' : 'bg-gray-50 text-gray-900'}`}>
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-[#d4a853] mb-6"></div>
-          <h2 className="text-2xl font-bold text-[#d4a853] mb-2">Generating Feedback...</h2>
-          <p className={isDarkTheme ? 'text-gray-400' : 'text-gray-600'}>Analyzing your performance with AI</p>
-        </div>
-      </main>
-    );
+    return <FeedbackLoader isDarkTheme={isDarkTheme} />;
   }
 
   // Show feedback report if available
