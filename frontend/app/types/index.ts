@@ -4,19 +4,25 @@ export interface TranscriptMessage {
     timestamp: Date;
 }
 
-export interface FeedbackData {
-    scores: {
-        empathy: number;
-        clarity: number;
-        assertiveness: number;
-        emotional_control: number;
-    };
+// Individual EQ component evaluation
+export interface EQComponent {
+    id: string;
+    name: string;
+    score: number;
+    why_it_matters: string;
     strengths: string[];
-    improvements: string[];
-    rewrite: {
+    weaknesses: string[];
+    improvement_tips: string[];
+    improved_examples: Array<{
         original: string;
         better: string;
-    };
+        focus: string;
+    }>;
+}
+
+// New dynamic feedback structure
+export interface FeedbackData {
+    eq_components: EQComponent[];
     transcript?: Array<{ role: string; content: string }>;
 }
 

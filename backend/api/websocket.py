@@ -265,7 +265,11 @@ START the conversation with: "{current_scenario['opening_line']}"
         # Generate feedback
         if len(transcript_log) > 2:
             try:
-                feedback = await generate_feedback(transcript_log, current_scenario['title'])
+                feedback = await generate_feedback(
+                    transcript_log, 
+                    current_scenario['title'],
+                    current_scenario  # Pass full scenario for category/tags
+                )
                 if feedback:
                     await websocket.send_text(json.dumps({
                         "type": "feedback_report",
