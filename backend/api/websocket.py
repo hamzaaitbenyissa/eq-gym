@@ -31,7 +31,34 @@ async def websocket_endpoint(websocket: WebSocket):
     
     print(f"🔌 Client connected: scenario={scenario_id}, voice={voice_id}, gender={user_gender}")
 
-    current_scenario = get_scenario(scenario_id)
+    # Wait for config message to check for custom scenario
+    current_sample_rate = 16000
+    custom_scenario = None
+    
+    try:
+        # Wait for first message (should be config)
+        config_data = await asyncio.wait_for(websocket.receive_text(), timeout=5.0)
+        config_message = json.loads(config_data)
+        
+        if config_message.get("type") == "config":
+            if "audio" in config_message and "sampleRate" in config_message["audio"]:
+                current_sample_rate = config_message["audio"]["sampleRate"]
+                print(f"🎤 Audio config: {current_sample_rate}Hz")
+            
+            # Check for custom scenario
+            if "custom_scenario" in config_message:
+                custom_scenario = config_message["custom_scenario"]
+                print(f"✨ Custom scenario received: {custom_scenario.get('title', 'Unknown')}")
+    except asyncio.TimeoutError:
+        print("⚠️ No config message received, using defaults")
+    except Exception as e:
+        print(f"⚠️ Error receiving config: {e}")
+    
+    # Use custom scenario if provided, otherwise look up by ID
+    if custom_scenario:
+        current_scenario = custom_scenario
+    else:
+        current_scenario = get_scenario(scenario_id)
     
     # Select voice based on scenario context and user gender
     # For relationship scenarios, override user's voice choice with context-appropriate voice
@@ -79,7 +106,6 @@ START the conversation with: "{current_scenario['opening_line']}"
     audio_input_queue = asyncio.Queue()
     event_queue = asyncio.Queue()
     
-    current_sample_rate = 16000
     
     async def audio_output_callback(data: bytes):
         """Send audio to frontend."""

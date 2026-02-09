@@ -4,11 +4,17 @@ Handles HTTP endpoints for scenarios, voices, and voice previews.
 """
 import base64
 from fastapi import APIRouter
+from pydantic import BaseModel
 from services import get_all_scenarios, get_all_voices, get_voice
 from services.gemini_client import get_live_client
+from services.scenario_generator import generate_custom_scenario
 from config import LIVE_MODEL, RECEIVE_SAMPLE_RATE
 
 router = APIRouter()
+
+
+class GenerateScenarioRequest(BaseModel):
+    description: str
 
 
 @router.get("/scenarios")
@@ -21,6 +27,28 @@ async def get_scenarios():
 async def get_voices():
     """Get all available voices."""
     return get_all_voices()
+
+
+@router.post("/generate-scenario")
+async def generate_scenario(request: GenerateScenarioRequest):
+    """
+    Generate a custom scenario from a natural language description.
+    
+    Args:
+        request: Contains the user's situation description
+        
+    Returns:
+        Generated scenario JSON or error
+    """
+    if not request.description or len(request.description.strip()) < 10:
+        return {"error": "Please provide a more detailed description (at least 10 characters)"}
+    
+    scenario = await generate_custom_scenario(request.description)
+    
+    if scenario:
+        return {"scenario": scenario}
+    else:
+        return {"error": "Failed to generate scenario. Please try again."}
 
 
 @router.get("/preview-voice/{voice_id}")
@@ -76,3 +104,4 @@ async def preview_voice(voice_id: str):
     except Exception as e:
         print(f"Voice preview error: {e}")
         return {"error": str(e)}
+

@@ -11,6 +11,7 @@ import VoiceSelector from "./components/VoiceSelector";
 import ScenarioGrid from "./components/ScenarioGrid";
 import SessionView from "./components/SessionView";
 import GenderSelector from "./components/GenderSelector";
+import ScenarioGenerator from "./components/ScenarioGenerator";
 
 export default function Home() {
   const [isCalling, setIsCalling] = useState(false);
@@ -39,6 +40,7 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [userGender, setUserGender] = useState<UserGender | null>(null);
+  const [generatedScenarios, setGeneratedScenarios] = useState<Scenario[]>([]);
 
   const categories: Category[] = [
     { id: "all", name: "All", icon: "🔍" },
@@ -83,6 +85,15 @@ export default function Home() {
     const savedGender = localStorage.getItem('userGender') as UserGender | null;
     if (savedGender) {
       setUserGender(savedGender);
+    }
+    // Load generated scenarios
+    const savedGenerated = localStorage.getItem('generatedScenarios');
+    if (savedGenerated) {
+      try {
+        setGeneratedScenarios(JSON.parse(savedGenerated));
+      } catch (e) {
+        console.error('Failed to parse generated scenarios:', e);
+      }
     }
   }, []);
 
@@ -226,6 +237,7 @@ export default function Home() {
     try {
       const voiceId = selectedVoice?.id || "Kore";
       const genderParam = userGender ? `&user_gender=${userGender}` : "";
+      const isCustomScenario = selectedScenario.category === 'custom';
       const wsUrl = `${WS_BASE_URL}/ws/chat?scenario_id=${selectedScenario.id}&voice_id=${voiceId}${genderParam}`;
       ws.current = new WebSocket(wsUrl);
 
@@ -241,12 +253,30 @@ export default function Home() {
           // Send configuration to backend
           if (recordingSampleRate) {
             console.log(`Sending audio config: ${recordingSampleRate}Hz`);
-            ws.current?.send(JSON.stringify({
+            const configMessage: Record<string, unknown> = {
               type: "config",
               audio: {
                 sampleRate: recordingSampleRate
               }
-            }));
+            };
+
+            // For custom scenarios, send the full scenario data
+            if (isCustomScenario) {
+              configMessage.custom_scenario = {
+                id: selectedScenario.id,
+                title: selectedScenario.title,
+                description: selectedScenario.description,
+                ai_role: selectedScenario.ai_role,
+                user_role: selectedScenario.user_role || '',
+                opening_line: selectedScenario.opening_line,
+                icon: selectedScenario.icon,
+                difficulty: selectedScenario.difficulty,
+                category: selectedScenario.category,
+                tags: selectedScenario.tags || []
+              };
+            }
+
+            ws.current?.send(JSON.stringify(configMessage));
           }
         } catch (err) {
           console.error("Failed to start recording:", err);
@@ -556,6 +586,77 @@ export default function Home() {
           />
         ) : (
           <>
+            {/* Custom Scenario Generator */}
+            <div className="mb-8">
+              <ScenarioGenerator
+                onGenerate={(scenario) => {
+                  const updated = [scenario, ...generatedScenarios];
+                  setGeneratedScenarios(updated);
+                  localStorage.setItem('generatedScenarios', JSON.stringify(updated));
+                  setSelectedScenario(scenario);
+                }}
+                isDarkTheme={isDarkTheme}
+              />
+            </div>
+
+            {/* Generated Scenarios Section */}
+            {generatedScenarios.length > 0 && (
+              <div className="mb-8">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className={`text-lg font-semibold ${isDarkTheme ? 'text-white' : 'text-gray-900'}`}>
+                    ✨ Generated Scenarios
+                  </h2>
+                  <button
+                    onClick={() => {
+                      setGeneratedScenarios([]);
+                      localStorage.removeItem('generatedScenarios');
+                    }}
+                    className={`text-sm px-3 py-1 rounded-lg transition-colors cursor-pointer ${isDarkTheme ? 'text-zinc-400 hover:text-white hover:bg-[#1a1a28]' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'}`}
+                  >
+                    Clear All
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {generatedScenarios.map((scenario) => (
+                    <button
+                      key={scenario.id}
+                      onClick={() => setSelectedScenario(scenario)}
+                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${selectedScenario?.id === scenario.id
+                        ? 'border-[#d4a853] bg-[#d4a853]/10'
+                        : isDarkTheme
+                          ? 'border-[#252535] bg-[#12121e] hover:border-[#d4a853]/50'
+                          : 'border-gray-200 bg-white hover:border-amber-300'
+                        }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <span className="text-2xl">{scenario.icon || '🎯'}</span>
+                        <div>
+                          <h3 className={`font-medium ${selectedScenario?.id === scenario.id ? 'text-[#d4a853]' : isDarkTheme ? 'text-white' : 'text-gray-900'}`}>
+                            {scenario.title}
+                          </h3>
+                          <p className={`text-sm mt-1 line-clamp-2 ${isDarkTheme ? 'text-zinc-500' : 'text-gray-500'}`}>
+                            {scenario.description}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+                {selectedScenario && selectedScenario.category === 'custom' && (
+                  <div className="mt-4 flex justify-center">
+                    <button
+                      onClick={startCall}
+                      disabled={isConnecting}
+                      className="px-8 py-3 rounded-full font-bold bg-gradient-to-r from-[#d4a853] to-[#b8923a] text-[#0a0a0f] hover:from-[#e8c97a] hover:to-[#d4a853] transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      {isConnecting ? 'Connecting...' : 'Start Practice'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Default Scenarios */}
             <ScenarioGrid
               scenarios={scenarios}
               categories={categories}

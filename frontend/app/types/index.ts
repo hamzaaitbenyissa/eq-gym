@@ -41,6 +41,7 @@ export interface Scenario {
     icon?: string;
     opening_line: string;
     ai_role: string;
+    user_role?: string;
     tags?: string[];
     ai_gender_role?: AIGenderRole;
     relationship_type?: "romantic" | "family" | "friend" | "professional";
