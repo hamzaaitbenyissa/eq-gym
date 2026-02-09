@@ -462,48 +462,47 @@ export default function Home() {
       {/* Top Navigation Bar */}
       <nav className={`sticky top-0 z-50 backdrop-blur-md border-b ${isDarkTheme ? 'bg-[#0a0a0f]/80 border-[#1a1a28]' : 'bg-white/80 border-gray-200'}`}>
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-[#d4a853]" style={{ fontFamily: 'Georgia, serif' }}>
-            EQ Gym
-          </h1>
-
-          <div className="flex items-center gap-4">
-            {/* About Link */}
+          {/* Left side: Logo and About */}
+          <div className="flex items-center gap-6">
+            <h1 className="text-2xl font-bold text-[#d4a853]" style={{ fontFamily: 'Georgia, serif' }}>
+              EQ Gym
+            </h1>
             <Link
               href="/about"
               className={`text-sm font-medium transition-colors ${isDarkTheme ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}
             >
               About
             </Link>
-
-            {/* Theme Toggle Button */}
-            <button
-              onClick={toggleTheme}
-              className={`p-2 rounded-lg transition-colors ${isDarkTheme ? 'bg-[#1a1a28] hover:bg-[#252538] text-amber-400' : 'bg-gray-100 hover:bg-gray-200 text-amber-600'}`}
-              aria-label="Toggle theme"
-            >
-              {isDarkTheme ? (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-              ) : (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                </svg>
-              )}
-            </button>
-
-            {/* Voice Selector */}
-            {!isCalling && (
-              <VoiceSelector
-                voices={voices}
-                selectedVoice={selectedVoice}
-                onVoiceSelect={setSelectedVoice}
-                onPreview={previewVoice}
-                previewingVoice={previewingVoice}
-                apiBaseUrl={API_BASE_URL}
-              />
-            )}
           </div>
+
+          {/* Center: Voice Selector */}
+          {!isCalling && (
+            <VoiceSelector
+              voices={voices}
+              selectedVoice={selectedVoice}
+              onVoiceSelect={setSelectedVoice}
+              onPreview={previewVoice}
+              previewingVoice={previewingVoice}
+              apiBaseUrl={API_BASE_URL}
+            />
+          )}
+
+          {/* Right side: Theme Toggle */}
+          <button
+            onClick={toggleTheme}
+            className={`p-2 rounded-lg transition-colors ${isDarkTheme ? 'bg-[#1a1a28] hover:bg-[#252538] text-amber-400' : 'bg-gray-100 hover:bg-gray-200 text-amber-600'}`}
+            aria-label="Toggle theme"
+          >
+            {isDarkTheme ? (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+            ) : (
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+              </svg>
+            )}
+          </button>
         </div>
       </nav>
 
@@ -542,19 +541,21 @@ export default function Home() {
             onEndCall={endCall}
           />
         ) : (
-          <ScenarioGrid
-            scenarios={scenarios}
-            categories={categories}
-            selectedCategory={selectedCategory}
-            searchQuery={searchQuery}
-            selectedScenario={selectedScenario}
-            isConnecting={isConnecting}
-            isDarkTheme={isDarkTheme}
-            onCategorySelect={setSelectedCategory}
-            onSearchChange={setSearchQuery}
-            onScenarioSelect={setSelectedScenario}
-            onStartCall={startCall}
-          />
+          <>
+            <ScenarioGrid
+              scenarios={scenarios}
+              categories={categories}
+              selectedCategory={selectedCategory}
+              searchQuery={searchQuery}
+              selectedScenario={selectedScenario}
+              isConnecting={isConnecting}
+              isDarkTheme={isDarkTheme}
+              onCategorySelect={setSelectedCategory}
+              onSearchChange={setSearchQuery}
+              onScenarioSelect={setSelectedScenario}
+              onStartCall={startCall}
+            />
+          </>
         )}
       </div>
     </main>
