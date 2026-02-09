@@ -4,6 +4,12 @@ export interface TranscriptMessage {
     timestamp: Date;
 }
 
+// User gender for scenario adaptation
+export type UserGender = "male" | "female" | "non-binary" | "prefer_not_to_say";
+
+// AI gender role in relationship scenarios
+export type AIGenderRole = "partner_opposite" | "partner_same" | "neutral" | "parent";
+
 // Individual EQ component evaluation
 export interface EQComponent {
     id: string;
@@ -36,6 +42,8 @@ export interface Scenario {
     opening_line: string;
     ai_role: string;
     tags?: string[];
+    ai_gender_role?: AIGenderRole;
+    relationship_type?: "romantic" | "family" | "friend" | "professional";
 }
 
 export interface Voice {

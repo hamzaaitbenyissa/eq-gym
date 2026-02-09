@@ -38,5 +38,13 @@ AVAILABLE_VOICES = [
     {"id": "Aoede", "name": "Aoede", "description": "Calm, melodic"},
 ]
 
+# Voice gender mapping for scenario-based voice selection
+VOICE_GENDER_MAP = {
+    "male": ["Charon", "Fenrir"],  # Deep, bold voices
+    "female": ["Kore", "Aoede"],   # Warm, melodic voices
+    "neutral": ["Puck", "Kore"],   # Youthful/warm, gender-neutral
+}
+
 # CORS Configuration
 CORS_ORIGINS = ["*"]  # Allow all origins for public demo
+

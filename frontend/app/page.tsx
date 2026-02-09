@@ -4,12 +4,13 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { useAudioRecorder } from "./hooks/useAudioRecorder";
 import { useAudioPlayer } from "./hooks/useAudioPlayer";
-import { TranscriptMessage, FeedbackData, Scenario, Voice, Category } from "./types";
+import { TranscriptMessage, FeedbackData, Scenario, Voice, Category, UserGender } from "./types";
 import FeedbackReport from "./components/FeedbackReport";
 import FeedbackLoader from "./components/FeedbackLoader";
 import VoiceSelector from "./components/VoiceSelector";
 import ScenarioGrid from "./components/ScenarioGrid";
 import SessionView from "./components/SessionView";
+import GenderSelector from "./components/GenderSelector";
 
 export default function Home() {
   const [isCalling, setIsCalling] = useState(false);
@@ -37,6 +38,7 @@ export default function Home() {
   const [sessionEnded, setSessionEnded] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [userGender, setUserGender] = useState<UserGender | null>(null);
 
   const categories: Category[] = [
     { id: "all", name: "All", icon: "🔍" },
@@ -72,11 +74,15 @@ export default function Home() {
       .catch((err) => console.error("Failed to fetch voices:", err));
   }, [API_BASE_URL]);
 
-  // Load theme preference from localStorage
+  // Load theme and gender preference from localStorage
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme === 'light') {
       setIsDarkTheme(false);
+    }
+    const savedGender = localStorage.getItem('userGender') as UserGender | null;
+    if (savedGender) {
+      setUserGender(savedGender);
     }
   }, []);
 
@@ -199,6 +205,14 @@ export default function Home() {
   }, []);
 
   /**
+   * Handle gender selection
+   */
+  const handleGenderSelect = (gender: UserGender) => {
+    setUserGender(gender);
+    localStorage.setItem('userGender', gender);
+  };
+
+  /**
    * Start the practice session
    */
   const startCall = async () => {
@@ -211,7 +225,8 @@ export default function Home() {
 
     try {
       const voiceId = selectedVoice?.id || "Kore";
-      const wsUrl = `${WS_BASE_URL}/ws/chat?scenario_id=${selectedScenario.id}&voice_id=${voiceId}`;
+      const genderParam = userGender ? `&user_gender=${userGender}` : "";
+      const wsUrl = `${WS_BASE_URL}/ws/chat?scenario_id=${selectedScenario.id}&voice_id=${voiceId}${genderParam}`;
       ws.current = new WebSocket(wsUrl);
 
       ws.current.onopen = async () => {
@@ -443,6 +458,11 @@ export default function Home() {
   // Show feedback report if available
   if (feedbackData) {
     return <FeedbackReport feedbackData={feedbackData} onReset={resetSession} isDarkTheme={isDarkTheme} />;
+  }
+
+  // Show gender selector if no gender set
+  if (!userGender) {
+    return <GenderSelector onSelect={handleGenderSelect} isDarkTheme={isDarkTheme} />;
   }
 
   return (

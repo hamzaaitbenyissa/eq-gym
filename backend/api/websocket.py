@@ -10,6 +10,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from services import get_scenario, get_voice, generate_feedback
 from services.gemini_live import GeminiLive
+from services.voice_selector import select_voice_for_scenario
 from config import (
     RECEIVE_SAMPLE_RATE,
     SESSION_TIME_LIMIT,
@@ -26,11 +27,19 @@ async def websocket_endpoint(websocket: WebSocket):
     query_params = dict(websocket.query_params)
     scenario_id = query_params.get("scenario_id", "salary_negotiation")
     voice_id = query_params.get("voice_id", "Kore")
+    user_gender = query_params.get("user_gender", None)
     
-    print(f"🔌 Client connected: scenario={scenario_id}, voice={voice_id}")
+    print(f"🔌 Client connected: scenario={scenario_id}, voice={voice_id}, gender={user_gender}")
 
     current_scenario = get_scenario(scenario_id)
-    selected_voice = get_voice(voice_id)
+    
+    # Select voice based on scenario context and user gender
+    # For relationship scenarios, override user's voice choice with context-appropriate voice
+    context_voice_id = select_voice_for_scenario(current_scenario, user_gender, voice_id)
+    selected_voice = get_voice(context_voice_id)
+    
+    if context_voice_id != voice_id:
+        print(f"🎭 Voice overridden for scenario context: {voice_id} → {context_voice_id}")
     
     # Build system prompt
     system_prompt = f"""You are '{current_scenario['ai_role']}' in a LIVE VOICE conversation.
