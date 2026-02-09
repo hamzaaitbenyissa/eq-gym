@@ -272,8 +272,25 @@ START the conversation with: "{current_scenario['opening_line']}"
                         "data": feedback,
                         "transcript": transcript_log,
                     }))
+                else:
+                    await websocket.send_text(json.dumps({
+                        "type": "feedback_error",
+                        "error": "Failed to generate feedback - empty response",
+                    }))
             except Exception as e:
                 print(f"❌ Feedback error: {e}")
+                try:
+                    await websocket.send_text(json.dumps({
+                        "type": "feedback_error",
+                        "error": str(e),
+                    }))
+                except:
+                    pass
+        else:
+            await websocket.send_text(json.dumps({
+                "type": "feedback_error",
+                "error": "Not enough conversation to generate feedback. Please try a longer session.",
+            }))
         
         try:
             await websocket.close()

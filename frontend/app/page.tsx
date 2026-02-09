@@ -13,6 +13,7 @@ export default function Home() {
   const [isCalling, setIsCalling] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isGeneratingFeedback, setIsGeneratingFeedback] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<TranscriptMessage[]>([]);
   const [sessionDuration, setSessionDuration] = useState(0);
   const [feedbackData, setFeedbackData] = useState<FeedbackData | null>(null);
@@ -282,9 +283,14 @@ export default function Home() {
             transcript: data.transcript || []
           });
           setIsGeneratingFeedback(false);
+          setFeedbackError(null);
           setIsCalling(false);
           stopRecording();
           stopPlayback();
+        } else if (data.type === "feedback_error") {
+          // Feedback generation failed
+          setFeedbackError(data.error || "Failed to generate feedback");
+          setIsGeneratingFeedback(false);
         } else if (data.type === "system" && data.content?.includes("Time limit")) {
           // Time expired - immediately end session and show loading
           setSessionEnded(true);
@@ -341,6 +347,77 @@ export default function Home() {
       setIsGeneratingFeedback(false);
     }
   };
+
+  // Handle feedback error - retry or cancel
+  const handleRetryFeedback = () => {
+    setFeedbackError(null);
+    setIsGeneratingFeedback(true);
+    // Reconnect just for feedback
+    if (selectedScenario) {
+      const voiceId = selectedVoice?.id || "Kore";
+      const wsUrl = `${WS_BASE_URL}/ws/chat?scenario_id=${selectedScenario.id}&voice_id=${voiceId}`;
+      const retryWs = new WebSocket(wsUrl);
+
+      retryWs.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "feedback_report") {
+          setFeedbackData({
+            ...data.data,
+            transcript: data.transcript || []
+          });
+          setIsGeneratingFeedback(false);
+          setFeedbackError(null);
+        } else if (data.type === "feedback_error") {
+          setFeedbackError(data.error || "Failed to generate feedback");
+          setIsGeneratingFeedback(false);
+        }
+      };
+
+      retryWs.onerror = () => {
+        setFeedbackError("Connection failed. Please try again.");
+        setIsGeneratingFeedback(false);
+      };
+    }
+  };
+
+  const handleCancelFeedback = () => {
+    setFeedbackError(null);
+    setIsGeneratingFeedback(false);
+    resetSession();
+  };
+
+  // Show feedback error state
+  if (feedbackError) {
+    return (
+      <main className={`min-h-screen flex items-center justify-center ${isDarkTheme ? 'bg-[#0a0a0f] text-white' : 'bg-gray-50 text-gray-900'}`}>
+        <div className="text-center max-w-md px-6">
+          <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-red-500/20 flex items-center justify-center">
+            <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h2 className="text-2xl font-bold text-red-500 mb-3">Feedback Generation Failed</h2>
+          <p className={`mb-6 ${isDarkTheme ? 'text-gray-400' : 'text-gray-600'}`}>
+            {feedbackError}
+          </p>
+          <div className="flex gap-4 justify-center">
+            <button
+              onClick={handleRetryFeedback}
+              className="px-6 py-3 bg-gradient-to-r from-[#d4a853] to-[#b8923a] hover:from-[#e8c97a] hover:to-[#d4a853] text-[#0a0a0f] rounded-full font-bold transition-all cursor-pointer"
+            >
+              Retry
+            </button>
+            <button
+              onClick={handleCancelFeedback}
+              className={`px-6 py-3 rounded-full font-medium transition-all cursor-pointer ${isDarkTheme ? 'bg-[#1a1a28] hover:bg-[#252538] text-zinc-300' : 'bg-gray-200 hover:bg-gray-300 text-gray-700'}`}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   // Show feedback loading state
   if (isGeneratingFeedback) {
