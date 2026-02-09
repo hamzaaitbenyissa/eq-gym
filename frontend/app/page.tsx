@@ -24,7 +24,7 @@ export default function Home() {
   const durationIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const { isRecording, error: audioError, audioLevel: userAudioLevel, startRecording, stopRecording } = useAudioRecorder();
-  const { isPlaying, audioLevel: aiAudioLevel, playAudioChunk, stopPlayback } = useAudioPlayer();
+  const { isPlaying, audioLevel: aiAudioLevel, playAudioChunk, stopPlayback, interrupt } = useAudioPlayer();
 
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [selectedScenario, setSelectedScenario] = useState<Scenario | null>(null);
@@ -270,6 +270,10 @@ export default function Home() {
         } else if (data.type === "time_warning") {
           setTimeWarning(data.content);
           setTimeout(() => setTimeWarning(null), 5000);
+        } else if (data.type === "interrupted") {
+          // User spoke while AI was talking - immediately stop AI audio
+          console.log("User interrupted AI - stopping playback");
+          interrupt();
         }
       };
 
