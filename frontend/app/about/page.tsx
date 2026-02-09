@@ -114,6 +114,12 @@ export default function AboutPage() {
                             <div>
                                 <h3 className={`font-semibold mb-1 ${isDarkTheme ? 'text-white' : 'text-gray-900'}`}>Get AI Feedback</h3>
                                 <p className={isDarkTheme ? 'text-zinc-400' : 'text-gray-600'}>After each session, receive detailed analysis of your performance with specific tips to improve.</p>
+                                <Link
+                                    href="/example-feedback"
+                                    className="inline-flex items-center gap-2 mt-3 text-sm font-medium text-[#d4a853] hover:text-[#e8c97a] transition-colors"
+                                >
+                                    <span>👀</span> See an example feedback report →
+                                </Link>
                             </div>
                         </div>
                     </div>
