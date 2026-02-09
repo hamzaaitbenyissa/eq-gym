@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import Link from "next/link";
 import { useAudioRecorder } from "./hooks/useAudioRecorder";
 import { useAudioPlayer } from "./hooks/useAudioPlayer";
 import { TranscriptMessage, FeedbackData, Scenario, Voice, Category } from "./types";
@@ -466,6 +467,14 @@ export default function Home() {
           </h1>
 
           <div className="flex items-center gap-4">
+            {/* About Link */}
+            <Link
+              href="/about"
+              className={`text-sm font-medium transition-colors ${isDarkTheme ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}
+            >
+              About
+            </Link>
+
             {/* Theme Toggle Button */}
             <button
               onClick={toggleTheme}
