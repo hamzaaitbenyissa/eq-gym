@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { FeedbackData } from "../types";
 
 interface FeedbackReportProps {
@@ -6,6 +7,23 @@ interface FeedbackReportProps {
 }
 
 export default function FeedbackReport({ feedbackData, onReset }: FeedbackReportProps) {
+    // Merge consecutive messages from the same speaker
+    const mergedTranscript = useMemo(() => {
+        if (!feedbackData.transcript || feedbackData.transcript.length === 0) {
+            return [];
+        }
+
+        const merged: { role: string; content: string }[] = [];
+        for (const msg of feedbackData.transcript) {
+            if (merged.length > 0 && merged[merged.length - 1].role === msg.role) {
+                merged[merged.length - 1].content += " " + msg.content;
+            } else {
+                merged.push({ role: msg.role, content: msg.content });
+            }
+        }
+        return merged;
+    }, [feedbackData.transcript]);
+
     return (
         <main className="flex min-h-screen flex-col items-center justify-center p-4 md:p-8 bg-[#0a0a0f] text-white font-sans">
             <div className="w-full max-w-2xl bg-[#0f0f18] rounded-2xl p-8 border border-[#1a1a28] shadow-2xl">
@@ -74,18 +92,18 @@ export default function FeedbackReport({ feedbackData, onReset }: FeedbackReport
                     </div>
 
                     {/* Conversation Transcript */}
-                    {feedbackData.transcript && feedbackData.transcript.length > 0 && (
+                    {mergedTranscript.length > 0 && (
                         <div className="bg-[#12121e]/50 p-5 rounded-xl border border-[#252535]">
                             <h3 className="text-lg font-semibold text-zinc-300 mb-4 flex items-center gap-2">
                                 <span className="text-xl">💬</span> Conversation Transcript
                             </h3>
                             <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
-                                {feedbackData.transcript.map((msg, i) => (
+                                {mergedTranscript.map((msg, i) => (
                                     <div
                                         key={i}
                                         className={`p-3 rounded-lg text-sm ${msg.role === 'user'
-                                                ? 'bg-blue-500/10 border border-blue-500/20 ml-4'
-                                                : 'bg-[#1a1a28] border border-[#252535] mr-4'
+                                            ? 'bg-blue-500/10 border border-blue-500/20 ml-4'
+                                            : 'bg-[#1a1a28] border border-[#252535] mr-4'
                                             }`}
                                     >
                                         <p className={`text-[10px] uppercase mb-1 ${msg.role === 'user' ? 'text-blue-400' : 'text-[#d4a853]'

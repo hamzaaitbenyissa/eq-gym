@@ -250,14 +250,28 @@ export default function Home() {
         if (data.type === "audio") {
           await playAudioChunk(data.data);
         } else if (data.type === "transcript") {
-          setTranscript((prev) => [
-            ...prev,
-            {
-              role: data.role === "user" ? "user" : "opponent",
-              text: data.content,
-              timestamp: new Date(),
-            },
-          ]);
+          const newRole = data.role === "user" ? "user" : "opponent";
+          setTranscript((prev) => {
+            // Check if last message is from the same speaker
+            if (prev.length > 0 && prev[prev.length - 1].role === newRole) {
+              // Append to the last message
+              const updated = [...prev];
+              updated[updated.length - 1] = {
+                ...updated[updated.length - 1],
+                text: updated[updated.length - 1].text + " " + data.content,
+              };
+              return updated;
+            }
+            // Create new message if different speaker
+            return [
+              ...prev,
+              {
+                role: newRole,
+                text: data.content,
+                timestamp: new Date(),
+              },
+            ];
+          });
         } else if (data.type === "system") {
           setTranscript((prev) => [
             ...prev,
